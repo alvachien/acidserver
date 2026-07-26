@@ -18,15 +18,18 @@ public static class Config
         {
             new ApiResource("api.hih", "HIH API")
             {
-                UserClaims = { "name" }
+                UserClaims = { "name" },
+                Scopes = { "api.hih" }
             },
             new ApiResource("api.acgallery", "Gallery API")
             {
-                UserClaims = { "name" }
+                UserClaims = { "name" },
+                Scopes = { "api.acgallery" }
             },
             new ApiResource("api.knowledgebuilder", "Knowledge Builder API")
             {
-                UserClaims = { "name" }
+                UserClaims = { "name" },
+                Scopes = { "api.knowledgebuilder" }
             }
         };
 
