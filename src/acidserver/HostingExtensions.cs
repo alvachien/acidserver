@@ -55,6 +55,10 @@ internal static class HostingExtensions
         {
             app.UseDeveloperExceptionPage();
         }
+        else
+        {
+            app.UseHttpsRedirection();
+        }
 
         var corsOrigins = app.Configuration.GetSection("AcidServer:AllowedCorsOrigins").Get<string[]>() ?? [];
 
