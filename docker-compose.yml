@@ -1,0 +1,23 @@
+services:
+  acidserver:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Keep the same external origin the app is configured with:
+    # SelfAuthority https://localhost:7228 resolves identically on host and inside the container.
+    ports:
+      - "7228:7228"
+    environment:
+      # Development keeps the free Duende IdentityServer license valid; the
+      # container still serves real HTTPS below via the exported dev cert.
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /app/certs/devcert.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: ${DEVCERT_PASSWORD:-localdev}
+    volumes:
+      # TLS dev cert (trusted on this machine by dotnet dev-certs)
+      - ./certs:/app/certs:ro
+      # Persistent state: SQLite database, signing/DP keys, Serilog file sink
+      - ./src/acidserver/acidserver.db:/app/acidserver.db
+      - ./src/acidserver/keys:/app/keys
+      - ./src/acidserver/logs:/app/logs
+    restart: unless-stopped

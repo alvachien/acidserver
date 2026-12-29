@@ -44,7 +44,12 @@ try
         {
             var usage = app.Services.GetRequiredService<LicenseUsageSummary>();
             Console.Write(Summary(usage));
-            Console.ReadKey();
+            // Skip the "press any key" pause when stdin is not an interactive
+            // console (e.g. running under Docker), otherwise shutdown throws.
+            if (!Console.IsInputRedirected)
+            {
+                Console.ReadKey();
+            }
         });
     }
 

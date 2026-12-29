@@ -41,12 +41,28 @@ public static class Config
             new ApiScope("api.knowledgebuilder", "Knowledge Builder API")
         };
 
+    private static List<string> ResolveCorsOrigins(ClientConfig client)
+    {
+        if (client.AllowedCorsOrigins.Length > 0)
+        {
+            return client.AllowedCorsOrigins.ToList();
+        }
+
+        // Cookie/Origin values never include a path, so derive scheme://host[:port].
+        return client.RedirectUris
+            .Concat(client.PostLogoutRedirectUris)
+            .Select(u => Uri.TryCreate(u, UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Authority) : null)
+            .OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     public static IEnumerable<Client> GetClients(IReadOnlyList<ClientConfig> configClients)
     {
         var clientMap = configClients.ToDictionary(c => c.ClientId);
 
         var achihui = clientMap["achihui.js"];
-        var acgallery = clientMap["acgallery.app"];
+        var framemoment = clientMap["framemoment.js"];
         var kb = clientMap["knowledgebuilder.js"];
 
         return new Client[]
@@ -59,12 +75,14 @@ public static class Config
                 RequireClientSecret = false,
                 RequirePkce = true,
                 AccessTokenLifetime = 3600, // 3600 seconds
+                IdentityTokenLifetime = 3600,
                 AllowAccessTokensViaBrowser = true,
                 AllowOfflineAccess = true, // For refresh token
                 RequireConsent = false,
                 RefreshTokenUsage = TokenUsage.OneTimeOnly,
                 RedirectUris = achihui.RedirectUris.ToList(),
                 PostLogoutRedirectUris = achihui.PostLogoutRedirectUris.ToList(),
+                AllowedCorsOrigins = ResolveCorsOrigins(achihui),
                 AllowedScopes = {
                     StandardScopes.OpenId,
                     StandardScopes.Profile,
@@ -77,8 +95,8 @@ public static class Config
 
             new Client
             {
-                ClientName = "AC Photo Gallery",
-                ClientId = acgallery.ClientId,
+                ClientName = "Frame Moment",
+                ClientId = framemoment.ClientId,
                 AllowedGrantTypes = GrantTypes.Code,
                 RequireClientSecret = false,
                 RequirePkce = true,
@@ -87,8 +105,9 @@ public static class Config
                 AlwaysIncludeUserClaimsInIdToken = true,
                 RefreshTokenUsage = TokenUsage.OneTimeOnly,
                 RequireConsent = false,
-                RedirectUris = acgallery.RedirectUris.ToList(),
-                PostLogoutRedirectUris = acgallery.PostLogoutRedirectUris.ToList(),
+                RedirectUris = framemoment.RedirectUris.ToList(),
+                PostLogoutRedirectUris = framemoment.PostLogoutRedirectUris.ToList(),
+                AllowedCorsOrigins = ResolveCorsOrigins(framemoment),
                 AllowedScopes = {
                     StandardScopes.OpenId,
                     StandardScopes.Profile,
@@ -96,7 +115,8 @@ public static class Config
                     StandardScopes.Email,
                     "api.acgallery"
                 },
-                AccessTokenLifetime = 3600
+                AccessTokenLifetime = 3600,
+                IdentityTokenLifetime = 3600
             },
 
             new Client
@@ -113,6 +133,7 @@ public static class Config
                 RequireConsent = false,
                 RedirectUris = kb.RedirectUris.ToList(),
                 PostLogoutRedirectUris = kb.PostLogoutRedirectUris.ToList(),
+                AllowedCorsOrigins = ResolveCorsOrigins(kb),
                 AllowedScopes = {
                     StandardScopes.OpenId,
                     StandardScopes.Profile,
@@ -120,7 +141,8 @@ public static class Config
                     StandardScopes.OfflineAccess,
                     "api.knowledgebuilder"
                 },
-                AccessTokenLifetime = 3600
+                AccessTokenLifetime = 3600,
+                IdentityTokenLifetime = 3600
             }
         };
     }

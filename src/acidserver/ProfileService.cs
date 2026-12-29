@@ -28,9 +28,11 @@ public class ProfileService : IProfileService
         context.IssuedClaims.AddRange(claims);
     }
 
-    public Task IsActiveAsync(IsActiveContext context)
+    public async Task IsActiveAsync(IsActiveContext context)
     {
-        context.IsActive = true;
-        return Task.CompletedTask;
+        var user = await _userManager.GetUserAsync(context.Subject);
+        // Active only if the user exists and is not locked out (consult UserManager
+        // rather than unconditionally returning true).
+        context.IsActive = user != null && !await _userManager.IsLockedOutAsync(user);
     }
 }
