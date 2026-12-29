@@ -1,0 +1,3 @@
+# The only thing the image needs is the locally published output in out/.
+*
+!out/

@@ -277,3 +277,10 @@ Logs/
 *.db-shm
 *.db-wal
 
+
+# Docker local-dev artifacts (generated cert / env)
+certs/
+.env
+out/
+.claude/
+

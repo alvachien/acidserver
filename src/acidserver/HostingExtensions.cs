@@ -2,6 +2,8 @@ using Duende.IdentityServer;
 using Duende.IdentityServer.Services;
 using IdentityServerAspNetIdentity.Data;
 using IdentityServerAspNetIdentity.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -23,6 +25,16 @@ internal static class HostingExtensions
 
         builder.Services.AddTransient<IProfileService, ProfileService>();
 
+        // Persist the Data Protection key ring alongside the IdentityServer signing
+        // keys. In containers the default (~/.aspnet/DataProtection-Keys) lives in the
+        // ephemeral layer, so every restart rotates data protection keys and cannot
+        // unprotect the stored signing key ("Error unprotecting the IdentityServer
+        // signing key ..."), which is logged as ERR on every request.
+        var dataProtectionKeysPath = Path.Combine(builder.Environment.ContentRootPath, "keys", "dataprotection");
+        Directory.CreateDirectory(dataProtectionKeysPath);
+        builder.Services.AddDataProtection()
+            .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+
         var acidConfig = builder.Configuration.GetSection("AcidServer").Get<AcidServerConfig>() ?? new AcidServerConfig();
 
         builder.Services.AddCors();
@@ -34,6 +46,12 @@ internal static class HostingExtensions
                 options.Events.RaiseInformationEvents = true;
                 options.Events.RaiseFailureEvents = true;
                 options.Events.RaiseSuccessEvents = true;
+                // DiagnosticOptions has no disable flag; a 49-day interval effectively
+                // disables the hourly "Diagnostic data" INF dump (~6KB JSON of full server state).
+                // Do not exceed ~49.7 days: the dump runs on a PeriodicTimer, whose period
+                // is capped at uint.MaxValue ms — a longer value crashes the
+                // DiagnosticHostedService at startup (ArgumentOutOfRangeException 'period').
+                options.Diagnostics.LogFrequency = TimeSpan.FromDays(49);
             })
             .AddInMemoryIdentityResources(Config.IdentityResources)
             .AddInMemoryApiResources(Config.ApiResources)
@@ -42,7 +60,20 @@ internal static class HostingExtensions
             .AddAspNetIdentity<ApplicationUser>()
             .AddLicenseSummary();
 
-        builder.Services.AddAuthentication();
+        // Small authenticated APIs (currently /api/users/search) served alongside OIDC.
+        // Tokens are validated against THIS server's own OIDC metadata — the same
+        // Authority-based scheme the sibling APIs use, pinned to the configured
+        // externally visible base URL so the reverse-proxy path base can't drift it.
+        // Named scheme "Bearer" only — IdentityServer's cookie defaults stay untouched.
+        builder.Services.AddControllers();
+        builder.Services
+            .AddAuthentication()
+            .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                options.Authority = acidConfig.SelfAuthority;
+                options.Audience = "api.knowledgebuilder";
+                options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+            });
 
         return builder.Build();
     }
@@ -77,6 +108,10 @@ internal static class HostingExtensions
 
         app.MapRazorPages()
             .RequireAuthorization();
+
+        // Controllers carry explicit [Authorize(scheme: Bearer)] — the Razor UI keeps
+        // its cookie-default scheme untouched.
+        app.MapControllers();
 
         return app;
     }

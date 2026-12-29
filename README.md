@@ -91,7 +91,7 @@ Three clients are configured in [`Config.cs`](src/acidserver/Config.cs), all usi
 | Client name | Client ID | API scope | Default token lifetime |
 |---|---|---|---|
 | AC HIH App | `achihui.js` | `api.hih` | 3600 s |
-| AC Photo Gallery | `acgallery.app` | `api.acgallery` | 3600 s |
+| Frame Moment | `framemoment.js` | `api.acgallery` | 3600 s |
 | Knowledge Builder | `knowledgebuilder.js` | `api.knowledgebuilder` | 3600 s |
 
 All clients share these settings:

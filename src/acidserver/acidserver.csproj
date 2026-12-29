@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
-		<Version>1.0.17</Version>
+		<Version>1.0.20</Version>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<UserSecretsId>208e26d2-ec3b-4b16-aeaa-133493412c15</UserSecretsId>
@@ -13,6 +13,8 @@
 	<ItemGroup>
 		<PackageReference Include="Duende.IdentityServer.AspNetIdentity" Version="7.4.7" />
 
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.10" />
+
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.10" />
 		<PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
 
@@ -20,5 +22,12 @@
 		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.10" />
 		<PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.10" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.10" />
+	</ItemGroup>
+
+	<!-- Local runtime state must never be published (development signing/DataProtection
+	     keys, logs, SQLite db). These live in the project folder for the Docker bind mounts. -->
+	<ItemGroup>
+		<Content Remove="keys/**;logs/**;acidserver.db" />
+		<None Remove="keys/**;logs/**;acidserver.db" />
 	</ItemGroup>
 </Project>
